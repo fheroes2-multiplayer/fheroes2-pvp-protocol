@@ -1,0 +1,11 @@
+build/
+compile_commands.json
+.idea/
+.vscode/
+.vs/
+*.o
+*.obj
+*.a
+*.lib
+*.exe
+.DS_Store

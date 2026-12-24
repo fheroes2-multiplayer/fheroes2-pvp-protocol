@@ -1,2 +1,0 @@
-/usr/bin/ar qc libfheroes2_pvp_protocol.a CMakeFiles/fheroes2_pvp_protocol.dir/src/protocol.cpp.o
-/usr/bin/ranlib libfheroes2_pvp_protocol.a
