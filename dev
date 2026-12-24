@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+BUILD_DIR="build"
+CMD="${1:-test}"
+
+usage() {
+    cat << EOF
+Usage: $0 [command]
+
+Commands:
+  test    Configure, build, and run CTest unit tests (default)
+  build   Configure and build the library and test binaries
+  clean   Remove build artifacts and compile_commands.json
+  help    Show this help message
+EOF
+}
+
+configure() {
+    cmake -B "$BUILD_DIR" -DCMAKE_BUILD_TYPE=Debug
+    ln -sf "$BUILD_DIR/compile_commands.json" compile_commands.json
+}
+
+case "$CMD" in
+    clean)
+        rm -rf "$BUILD_DIR" compile_commands.json
+        ;;
+    build)
+        configure
+        cmake --build "$BUILD_DIR" -j"$(nproc)"
+        ;;
+    test)
+        configure
+        cmake --build "$BUILD_DIR" -j"$(nproc)"
+        ctest --test-dir "$BUILD_DIR" --output-on-failure
+        ;;
+    help|-h|--help)
+        usage
+        ;;
+    *)
+        usage >&2
+        exit 1
+        ;;
+esac
