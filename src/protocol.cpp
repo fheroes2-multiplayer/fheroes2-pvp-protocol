@@ -1,48 +1,31 @@
 #include "fheroes2_pvp_protocol/protocol.hpp"
 
-#include <cstring>
+#include "fheroes2_pvp_protocol/c_api.h"
 
 namespace fheroes2::pvp::protocol {
 
-std::vector<std::uint8_t> EncodePacket(MsgType type, const std::vector<std::uint8_t>& payload) {
-    const auto length = static_cast<std::uint32_t>(payload.size());
-    std::vector<std::uint8_t> buffer(kHeaderSize + length);
-
-    // BigEndian длина (4 байта)
-    buffer[0] = static_cast<std::uint8_t>((length >> 24) & 0xFF);
-    buffer[1] = static_cast<std::uint8_t>((length >> 16) & 0xFF);
-    buffer[2] = static_cast<std::uint8_t>((length >> 8) & 0xFF);
-    buffer[3] = static_cast<std::uint8_t>(length & 0xFF);
-
-    // Тип пакета (1 байт)
-    buffer[4] = static_cast<std::uint8_t>(type);
-
-    // Тело пакета
-    if (!payload.empty()) {
-        std::memcpy(buffer.data() + kHeaderSize, payload.data(), payload.size());
+std::optional<std::vector<std::uint8_t>> EncodePacket(MsgType type, const std::vector<std::uint8_t>& payload) {
+    if (payload.size() > kMaxPayloadSize) {
+        return std::nullopt;
     }
 
+    std::vector<std::uint8_t> buffer(kHeaderSize + payload.size());
+    std::size_t written = 0;
+    if (fheroes2_pvp_encode_packet(static_cast<std::uint8_t>(type), payload.data(), payload.size(), buffer.data(),
+                                   buffer.size(), &written)
+        != FHEROES2_PVP_OK) {
+        return std::nullopt;
+    }
     return buffer;
 }
 
 std::optional<PacketHeader> DecodeHeader(const std::uint8_t* data, std::size_t size) {
-    if (data == nullptr || size < kHeaderSize) {
+    std::uint32_t length = 0;
+    std::uint8_t type = 0;
+    if (fheroes2_pvp_decode_header(data, size, &length, &type) != FHEROES2_PVP_OK) {
         return std::nullopt;
     }
-
-    const std::uint32_t length = (static_cast<std::uint32_t>(data[0]) << 24)
-                               | (static_cast<std::uint32_t>(data[1]) << 16)
-                               | (static_cast<std::uint32_t>(data[2]) << 8)
-                               | static_cast<std::uint32_t>(data[3]);
-
-    if (length > kMaxPayloadSize) {
-        return std::nullopt;
-    }
-
-    return PacketHeader{
-        length,
-        static_cast<MsgType>(data[4])
-    };
+    return PacketHeader{length, static_cast<MsgType>(type)};
 }
 
 } // namespace fheroes2::pvp::protocol
